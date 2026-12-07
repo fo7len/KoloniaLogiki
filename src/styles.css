@@ -1,0 +1,2687 @@
+:root {
+  --bg: #0f1226;
+  --bg-2: #161a3a;
+  --panel: #1c2147;
+  --panel-2: #252b59;
+  --line: #3a4390;
+  --text: #f4f1ea;
+  --muted: #b9bde0;
+  --accent: #3fd0c9;
+  --accent-ink: #06302e;
+  --rust: #e0673e;
+  --signal: #ffd166;
+  --signal-ink: #3a2a00;
+  --off: #7a82b3;
+  --board: #10143a;
+  --focus: #ffffff;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', 'Trebuchet MS', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Na planszach płynnie zmienia się tylko położenie (pojemniki, maszyny, suwak przełącznika);
+   kolor, grubość i przezroczystość sygnału zmieniają się od razu. */
+.board *,
+.world * {
+  transition-property: transform, cx, cy, x, y !important;
+}
+
+/* ---------- Wspólne przyciski ---------- */
+
+.btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--panel-2);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.btn.primary:hover {
+  background: #66e0da;
+}
+
+/* ---------- Menu główne ---------- */
+
+.menu {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px 32px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 20%, #232a62 0%, var(--bg) 65%);
+}
+
+.planet-art {
+  width: min(420px, 80vw);
+  height: auto;
+}
+
+.star {
+  fill: #fff;
+  opacity: 0.8;
+}
+
+.light {
+  fill: var(--signal);
+}
+
+.menu h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin: 0 0 12px;
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, 100%);
+}
+
+.menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 20px;
+  border: 3px solid transparent;
+  text-align: left;
+}
+
+.menu-btn-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-btn strong {
+  font-size: 1.35rem;
+}
+
+.menu-btn small {
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.menu-btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.menu-btn.primary:hover {
+  background: #66e0da;
+}
+
+.hint {
+  margin: 4px 0 0;
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* ---------- Sandbox: układ strony ---------- */
+
+.sandbox {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-2);
+  border-bottom: 2px solid var(--line);
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+/* Pasek zadania poziomu kampanii: opis zadania i przejście dalej. */
+.goal-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 2px solid var(--line);
+}
+
+.goal-text {
+  flex: 1;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* Wynik sprawdzania zadania: zielony (wykonane), czerwony (błąd) albo postęp. */
+.goal-status {
+  margin: 0;
+  padding: 4px 10px;
+  border: 2px solid var(--line);
+  font-weight: 700;
+}
+
+.goal-status.good {
+  background: #3a8f5a;
+  color: #f4fff7;
+}
+
+.goal-status.bad {
+  background: #b3364a;
+  color: #fff4f6;
+}
+
+/* Limit klocków w poziomie „Zbuduj…”. */
+.tool-limit {
+  display: block;
+  opacity: 0.8;
+}
+
+/* Lista poziomów kampanii. */
+.campaign {
+  min-height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.campaign-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.level-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.level-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.level-open:hover {
+  border-color: var(--accent);
+}
+
+.level-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  font-weight: 900;
+}
+
+.level-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.level-text small {
+  color: var(--muted);
+}
+
+.sandbox-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.toolbox {
+  width: 290px;
+  flex: none;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--bg-2);
+  border-right: 2px solid var(--line);
+}
+
+/* Przybornik wysuwa się i chowa płynnie (szerokość), treść ma stałą szerokość, więc się nie przelewa. */
+.toolbox {
+  overflow-x: hidden;
+  transition:
+    width 0.25s linear,
+    padding 0.25s linear,
+    border-width 0.25s linear,
+    visibility 0s linear 0s;
+}
+
+.toolbox.closed {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-right-width: 0;
+  visibility: hidden;
+  transition:
+    width 0.25s linear,
+    padding 0.25s linear,
+    border-width 0.25s linear,
+    visibility 0s linear 0.25s;
+}
+
+.toolbox-body {
+  min-width: 266px;
+}
+
+.toolbox h2 {
+  margin: 8px 4px 8px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.tool:hover {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+
+.tool .preview {
+  flex: none;
+  width: 72px;
+  height: 74px;
+}
+
+.tool-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-text small {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.ghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.9;
+}
+
+.ghost .preview {
+  width: 110px;
+  height: 112px;
+}
+
+.board-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.board-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--board);
+}
+
+.board {
+  display: block;
+  user-select: none;
+}
+
+.board-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.board-hint > div {
+  max-width: 440px;
+}
+
+.board-hint h2 {
+  margin: 0 0 6px;
+  color: var(--text);
+}
+
+.board-hint p {
+  margin: 0;
+}
+
+/* Dół planszy logiki: panele układają się w kolumnę i nie zasłaniają się nawzajem. */
+.board-bottom {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: calc(100% - 90px);
+  pointer-events: none;
+}
+
+.board-bottom > * {
+  pointer-events: auto;
+}
+
+.board-bottom .inspector {
+  position: static;
+}
+
+.status-slot {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.status-slot:empty {
+  display: none;
+}
+
+.wave {
+  flex: none;
+  background: #10143a;
+}
+
+/* Inspektor timera */
+.logic-inspector {
+  background: rgba(28, 33, 71, 0.96);
+  border-color: var(--line);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper-label {
+  min-width: 9em;
+  font-size: 0.9rem;
+}
+
+.stepper-value {
+  min-width: 2ch;
+  font-weight: 900;
+  text-align: center;
+}
+
+.status-banner {
+  margin: 0;
+  max-width: 560px;
+  padding: 10px 16px;
+  background: #4a2216;
+  border: 2px solid var(--rust);
+  pointer-events: auto;
+}
+
+/* ---------- Elementy na planszy (SVG) ---------- */
+
+.component {
+  cursor: grab;
+  touch-action: none;
+}
+
+.component:focus {
+  outline: none;
+}
+
+.sel-rect {
+  fill: rgba(63, 208, 201, 0.07);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.stub {
+  stroke: #cfd4ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.stub.on {
+  stroke: var(--signal);
+}
+
+.gate .body {
+  fill: #2c3578;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+}
+
+.gate .arc {
+  fill: none;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.gate .bubble {
+  fill: #2c3578;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+}
+
+.gate-label {
+  fill: #e6e9ff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tag {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.digit {
+  fill: #f4f1ea;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.switch .track {
+  fill: #2c3578;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+}
+
+.switch.on .track {
+  fill: #1b8f8a;
+}
+
+.switch .knob {
+  fill: #f4f1ea;
+  transition: cx 0.28s linear;
+}
+
+.timer .timer-body,
+.push .timer-body {
+  fill: #2c3578;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+}
+
+/* Przycisk: czerwony guzik; wciśnięty siedzi niżej i świeci. */
+.push .push-socket {
+  fill: #1a1030;
+}
+
+.push .push-cap {
+  fill: #e2554f;
+  stroke: #1a1030;
+  stroke-width: 2.5;
+  transition:
+    cy 0.12s linear,
+    fill 0.15s linear;
+}
+
+.push.on .push-cap {
+  fill: #ffd166;
+}
+
+.timer.on .timer-body {
+  fill: #1b8f8a;
+}
+
+.timer .wave {
+  fill: none;
+  stroke: #e6e9ff;
+  stroke-width: 2.5;
+}
+
+.lamp .bulb {
+  fill: #232963;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+}
+
+.lamp.on .bulb {
+  fill: var(--signal);
+  stroke: #fff3c4;
+}
+
+.lamp.on .digit {
+  fill: var(--signal-ink);
+}
+
+.lamp .glow {
+  fill: var(--signal);
+  opacity: 0.22;
+}
+
+.lamp .ray {
+  stroke: var(--signal);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.osc-badge circle {
+  fill: var(--rust);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.osc-badge text {
+  fill: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.pin {
+  fill: var(--board);
+  stroke: #e6e9ff;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.pin.on {
+  fill: var(--signal);
+  stroke: var(--signal);
+}
+
+.pin.target {
+  fill: var(--accent);
+  stroke: #fff;
+  transform: scale(1.7);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pin-hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Pin pod kursorem rośnie: widać, że można z niego ciągnąć przewód. */
+.pin {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.15s linear,
+    fill 0.2s linear,
+    stroke 0.2s linear,
+    opacity 0.2s linear;
+}
+
+.pin-hit:hover + .pin {
+  transform: scale(1.5);
+}
+
+/* W trakcie ciągnięcia: pasujące piny pulsują na zielono, reszta blednie. */
+.pin.candidate {
+  stroke: #6ee7a8;
+  stroke-width: 3.5;
+  animation: pin-pulse 1s linear infinite;
+}
+
+.pin.dim {
+  opacity: 0.25;
+}
+
+/* Pierwsze kroki: wyjścia delikatnie pulsują, dopóki nie ma żadnego przewodu. */
+.pin.hint {
+  stroke: var(--accent);
+  stroke-width: 3;
+  animation: pin-pulse 1.8s linear infinite;
+}
+
+@keyframes pin-pulse {
+  50% {
+    transform: scale(1.6);
+  }
+}
+
+/* Przewody: włączony sygnał to jasny, grubszy przewód, po którym płyną kropki (kierunek prądu). */
+
+.wire {
+  fill: none;
+  stroke: var(--off);
+  stroke-width: 5;
+  stroke-linecap: round;
+  pointer-events: none;
+  /* Przyciemnianie przy śledzeniu jednego przewodu też płynnie. */
+  transition:
+    stroke 0.2s linear,
+    stroke-width 0.2s linear,
+    opacity 0.2s linear;
+}
+
+/* Włączony przewód: jednolity, jasny kolor (bez kreskowania, żeby nie męczyć oczu). */
+.wire.on {
+  stroke: var(--signal);
+  stroke-width: 7;
+}
+
+.wire.osc {
+  stroke: var(--rust);
+}
+
+.wire.pending {
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-dasharray: 10 8;
+  opacity: 0.85;
+}
+
+.wire.pending.snapped {
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+/* Kropki płynące od wyjścia do wejścia po włączonym przewodzie. Dokładne rysowanie, bo przesuwanie
+   o ułamek piksela inaczej skacze. */
+.wire-flow {
+  fill: none;
+  stroke: #fffbe6;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 0 34;
+  pointer-events: none;
+  shape-rendering: geometricPrecision;
+  will-change: stroke-dashoffset;
+  animation: wire-flow 0.7s linear infinite;
+}
+
+@keyframes wire-flow {
+  to {
+    stroke-dashoffset: -34;
+  }
+}
+
+.wire-halo {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-linecap: round;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.wire-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  cursor: pointer;
+  pointer-events: stroke;
+  touch-action: none;
+}
+
+/* ---------- Okno ustawień ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 7, 20, 0.72);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 420px);
+  padding: 24px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+}
+
+.dialog h2 {
+  margin: 0;
+}
+
+.seg-group {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.seg-group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 800;
+}
+
+.seg {
+  display: flex;
+  gap: 8px;
+}
+
+.seg label {
+  position: relative;
+  flex: 1;
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+
+.seg span {
+  display: block;
+  padding: 10px 0;
+  text-align: center;
+  border: 2px solid var(--line);
+  background: var(--bg-2);
+  cursor: pointer;
+}
+
+.seg input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.seg input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Dwa panele: świat i logika ---------- */
+
+.panels {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+.world-wrap {
+  flex: 1.3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #2a1712;
+  border-right: 2px solid var(--line);
+}
+
+.world-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.world-area .board-hint {
+  color: #f1d6c6;
+}
+
+/* Podpowiedź leży na jasnej podłodze, więc dostaje własne tło. */
+.world-area .board-hint > div {
+  padding: 16px 20px;
+  background: rgba(42, 23, 18, 0.92);
+  border: 2px solid #8a4a30;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tool.chosen {
+  border-color: var(--accent);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.tool .world-preview {
+  width: 60px;
+  height: 60px;
+  background: #4a2a1e;
+}
+
+/* Narzędzia podziemia na tle planszy podziemia, a nie podłogi świata. */
+.tool .world-preview.board-tool-preview {
+  background: var(--board);
+  box-shadow: inset 0 0 0 2px #2b3170;
+}
+
+.tool-glyph {
+  fill: none;
+  stroke: #f4f1ea;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.tool-glyph.fill {
+  fill: #f4f1ea;
+  stroke: #1c2147;
+  stroke-width: 3;
+}
+
+/* ---------- Sterowanie przebiegiem ---------- */
+
+.run-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #3a2018;
+  border-bottom: 2px solid #6e3a26;
+}
+
+.run-controls .spacer {
+  flex: 1;
+}
+
+.run-btn {
+  min-width: 110px;
+  font-weight: 800;
+}
+
+/* ---------- Świat (SVG, widok z góry) ---------- */
+
+.world-scroll {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.world:focus {
+  outline: none;
+}
+
+.world:focus-visible .floor {
+  stroke: var(--focus);
+  stroke-width: 6;
+}
+
+.floor {
+  fill: #b5562f;
+}
+
+.floor-tile {
+  fill: #c76a3e;
+  stroke: #a24e2a;
+  stroke-width: 1.5;
+}
+
+.shadow {
+  fill: rgba(40, 14, 4, 0.45);
+}
+
+.wall .block {
+  fill: #6b4a3d;
+  stroke: #2b1710;
+  stroke-width: 3;
+}
+
+/* Wspólny styl maszyn: karton z grubym konturem. */
+.mach .base,
+.mach .frame,
+.mach .rim,
+.mach .bulb {
+  stroke: #1a1030;
+  stroke-width: 3;
+}
+
+.piston .base {
+  fill: #4c5bb3;
+}
+
+.piston .stripes {
+  fill: #ffd166;
+  opacity: 0.85;
+}
+
+.piston .rod {
+  fill: #d9dbe9;
+  stroke: #1a1030;
+  stroke-width: 2.5;
+}
+
+.piston .head {
+  fill: #e6e9ff;
+  stroke: #1a1030;
+  stroke-width: 3;
+}
+
+.piston-slide {
+  transition: transform 0.18s linear;
+}
+
+.piston.on .piston-slide {
+  transform: translateX(56px);
+}
+
+/* Ikona w porcie podziemia: głowica wysuwa się tylko trochę i zostaje w obrysie klocka. */
+.piston.compact.on .piston-slide {
+  transform: translateX(8px);
+}
+
+.conveyor .frame {
+  fill: #3a3f6b;
+}
+
+.conveyor .belt {
+  fill: #23264a;
+}
+
+.conveyor .chevron {
+  fill: none;
+  stroke: #7a82b3;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.conveyor.on .chevron {
+  stroke: var(--signal);
+}
+
+/* Taśma zatrzymuje się w miejscu (pauza animacji), zamiast przeskakiwać na początek. */
+.conveyor .chevrons {
+  animation: belt 0.6s linear infinite;
+  animation-play-state: paused;
+}
+
+.conveyor.on .chevrons {
+  animation-play-state: running;
+}
+
+@keyframes belt {
+  to {
+    transform: translateX(18px);
+  }
+}
+
+.dispenser .base {
+  fill: #2f8f6a;
+}
+
+.dispenser .mouth {
+  fill: #10143a;
+  stroke: #1a1030;
+  stroke-width: 3;
+}
+
+.dispenser .arrow {
+  fill: #e6f7ef;
+  stroke: #1a1030;
+  stroke-width: 2;
+}
+
+.dispenser.on .arrow {
+  fill: var(--signal);
+}
+
+.storage .rim {
+  fill: #3a3f6b;
+}
+
+.storage .hazard {
+  fill: #ffd166;
+}
+
+.storage .pit {
+  fill: #0b0d22;
+  stroke: #1a1030;
+  stroke-width: 3;
+}
+
+.storage .inward {
+  fill: none;
+  stroke: #3fd0c9;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.mach .led {
+  fill: #2c3578;
+  stroke: #1a1030;
+  stroke-width: 2;
+}
+
+.mach.on .led {
+  fill: var(--signal);
+}
+
+.machine-badge circle {
+  fill: #f4f1ea;
+  stroke: #1a1030;
+  stroke-width: 2;
+}
+
+.machine-badge text {
+  fill: #1a1030;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.machine-badge {
+  pointer-events: none;
+}
+
+.machine-badge.linked circle {
+  fill: var(--accent);
+}
+
+/* Pojemnik: płynny ruch między polami (przejście tylko wygładza krok świata). */
+.crate {
+  transition: transform 0.32s linear;
+}
+
+/* Pojemnik: pudło z liczbą 0-15 i cieniem (kolor pudła ustawia rysunek). */
+.crate-art .box {
+  fill: #dfe3ee;
+  stroke: #1a1030;
+  stroke-width: 3;
+  /* Nowa liczba (stempel) zmienia kolor płynnie. */
+  transition: fill 0.2s linear;
+}
+
+.crate-art .shadow {
+  fill: rgba(0, 0, 0, 0.28);
+  stroke: none;
+}
+
+.crate-art .digit {
+  fill: #1a1030;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* Ramię robotyczne: w spoczynku skierowane do tyłu, po przeniesieniu do przodu. */
+.arm .base {
+  fill: #c97a2b;
+}
+
+.arm .limb {
+  fill: #e6e9ff;
+  stroke: #1a1030;
+  stroke-width: 2.5;
+}
+
+.arm .claw {
+  fill: none;
+  stroke: #1a1030;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.arm .joint {
+  fill: #3a3f6b;
+  stroke: #1a1030;
+  stroke-width: 2;
+}
+
+.arm-swing {
+  transform: rotate(180deg);
+  transform-origin: 28px 28px;
+  transition: transform 0.35s linear;
+}
+
+.arm.on .arm-swing {
+  transform: rotate(0deg);
+}
+
+.scanner .base {
+  fill: #2c8fb0;
+}
+
+.scanner .window {
+  fill: #0b0d22;
+  stroke: #1a1030;
+  stroke-width: 2;
+}
+
+.scanner .scan-lines {
+  stroke: #9edcf2;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.scanner.on .scan-lines {
+  stroke: var(--signal);
+  stroke-width: 3.5;
+  opacity: 1;
+}
+
+/* Pole czytane przez skaner: ramka w rogach (grubsza, gdy coś na nim jest). */
+.scan-zone {
+  fill: none;
+  stroke: #9edcf2;
+  stroke-width: 2.5;
+  stroke-dasharray: 10 26;
+  stroke-dashoffset: 5;
+  pointer-events: none;
+}
+
+.scan-zone.hit {
+  stroke: var(--signal);
+  stroke-width: 4;
+}
+
+/* Radar: obudowa z cyfrą i fale z przodu (jaśniejsze, gdy wykrył pojemniki). */
+.radar .base {
+  fill: #3a8f5a;
+}
+
+.radar .waves {
+  fill: none;
+  stroke: #a8e6bd;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.radar.on .waves {
+  stroke: var(--signal);
+  opacity: 1;
+}
+
+.radar .radar-count {
+  fill: #f4fff7;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+/* Obszar radaru: lekko podświetlone pola, gdy radar jest zaznaczony albo przenoszony. */
+.radar-zone {
+  fill: #a8e6bd;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+/* Pole odbijane przez stempel: ta sama ramka w rogach, w kolorze stempla. */
+.scan-zone.stamp {
+  stroke: #e79ac0;
+}
+
+/* Stempel: głowica uderza (wysuwa się lekko do przodu), gdy przed nim stoi pojemnik. */
+.stamper .base {
+  fill: #b3477a;
+}
+
+.stamper .neck,
+.stamper .pad {
+  fill: #e6e9ff;
+  stroke: #1a1030;
+  stroke-width: 2.5;
+}
+
+.stamper .ink {
+  stroke: #f3c6dc;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.stamp-head {
+  transition: transform 0.16s linear;
+}
+
+.stamper.on .stamp-head {
+  transform: translateX(5px);
+}
+
+.stamper.on .pad {
+  fill: var(--signal);
+}
+
+/* Sumator: wloty A i B, wylot z przodu i znak działania (+ albo −). */
+.adder .base {
+  fill: #d9a33a;
+}
+
+.adder .slot,
+.adder .mouth {
+  fill: #10143a;
+  stroke: #1a1030;
+  stroke-width: 3;
+}
+
+.adder .adder-in {
+  fill: #1a1030;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.adder .adder-sign {
+  fill: #1a1030;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Pojemnik wciągnięty przez sumator: maleje w jego środku, aż wyjdzie z niego wynik. */
+.world .crate.merging > * {
+  scale: 0.5;
+}
+
+.world-selection {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+  /* Jedzie razem z maszyną (to samo przejście), a nowa ramka wskakuje. */
+  transition: transform 0.3s linear;
+}
+
+/* Maszyna powiązana z zaznaczonym portem: obrys w kolorze zaznaczenia. */
+.world .machine.linked .mach :is(.base, .frame, .rim) {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+/* Maszyna z sygnałem 1 świeci cała (gruby obrys w kolorze sygnału), także gdy nie może wykonać ruchu. */
+.world .machine.sig .mach :is(.base, .frame, .rim) {
+  stroke: var(--signal);
+  stroke-width: 4;
+}
+
+.world-cursor {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+/* ---------- Porty maszyn na planszy logiki ---------- */
+
+.port .port-body {
+  fill: #3a2018;
+  stroke: #f1d6c6;
+  stroke-width: 3;
+}
+
+.port.on .port-body {
+  stroke: var(--signal);
+}
+
+.port-name {
+  fill: #f4f1ea;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.port .port-digit {
+  font-size: 16px;
+}
+
+.port-pin-name {
+  fill: #f1d6c6;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.port-pin-digit {
+  fill: #b9bde0;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.port-pin.on .port-pin-name,
+.port-pin.on .port-pin-digit {
+  fill: var(--signal);
+}
+
+/* ---------- Inspektor (ustawienia zaznaczonej rzeczy w świecie) ---------- */
+
+.inspector {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: rgba(42, 23, 18, 0.95);
+  border: 2px solid #8a4a30;
+}
+
+.inspector h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.seg.small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid #8a4a30;
+  background: #4a2a1e;
+  font-weight: 700;
+}
+
+.pill.on {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--signal-ink);
+}
+
+/* ---------- Podpowiedź w panelu grupy ---------- */
+.tool-note {
+  margin: 0 4px 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Ramka klocka powiązanego z zaznaczoną maszyną ---------- */
+
+.link-rect {
+  fill: rgba(63, 208, 201, 0.12);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+/* ---------- Średnie ekrany: jeden panel naraz ---------- */
+
+@media (max-width: 1000px) {
+  .panels.mode-split[data-view='world'] .board-wrap,
+  .panels.mode-split[data-view='logic'] .world-wrap {
+    display: none;
+  }
+
+  .world-wrap {
+    border-right: none;
+  }
+}
+
+/* ---------- Wąskie ekrany (telefon, mały tablet) ---------- */
+
+@media (max-width: 720px) {
+  .toolbox {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: min(290px, 85vw);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
+  }
+
+  }
+
+/* ---------- Podziemie (plansza logiki na siatce pól) ---------- */
+
+.board-scroll {
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.board {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.board-bg {
+  fill: #141a3f;
+}
+
+.grid-line {
+  fill: none;
+  stroke: #232b62;
+  stroke-width: 1.5;
+}
+
+.grid-line.major {
+  stroke: #3a4390;
+  stroke-width: 3;
+}
+
+/* Skała: mozaika trójkątów w czterech odcieniach pomarańczu (kolor pól świata) i ciemniejszy obrys. */
+.rock-block {
+  fill: none;
+  stroke: #6e3420;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.rock-facet.s0 {
+  fill: #a95a36;
+}
+
+.rock-facet.s1 {
+  fill: #b8653e;
+}
+
+.rock-facet.s2 {
+  fill: #c5714a;
+}
+
+.rock-facet.s3 {
+  fill: #d07d55;
+}
+
+.board.tool-rock,
+.board.tool-unrock {
+  cursor: crosshair;
+}
+
+.board.tool-knife {
+  cursor: cell;
+}
+
+.knife-line {
+  stroke: var(--rust);
+  stroke-width: 5;
+  stroke-dasharray: 10 6;
+  pointer-events: none;
+}
+
+.hourglass {
+  fill: none;
+  stroke: #cfd4ff;
+  stroke-width: 2.5;
+}
+
+.sym.delay.on .hourglass {
+  stroke: var(--signal);
+}
+
+.delay-steps {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---------- Tryb warstw: świat nad podziemiem ---------- */
+
+.panels {
+  position: relative;
+}
+
+.panels.mode-layers {
+  flex-direction: column;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+.mode-layers .world-wrap,
+.mode-layers .board-wrap {
+  position: absolute;
+  /* Pas po prawej na windę pięter (112 px + odstępy): nic na planszy nie chowa się pod nią. */
+  inset: 0 136px 0 0;
+  border-right: none;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Świat leży nad podziemiem. */
+.mode-layers .world-wrap {
+  z-index: 2;
+}
+
+.mode-layers .board-wrap {
+  z-index: 1;
+}
+
+/* Zakryte piętro: nie jest rysowane ani nie łapie wskaźnika. */
+.mode-layers[data-layer='underground'] .world-wrap {
+  transform: scale(1.08);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mode-layers[data-layer='surface'] .board-wrap {
+  transform: scale(0.94);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.zoom-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.btn.icon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* Winda pięter: przy prawej krawędzi sceny, powierzchnia na górze, podziemie na dole. */
+.layer-lift {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  /* Stała szerokość: winda nie zmienia rozmiaru, gdy zmienia się podpis. */
+  width: 112px;
+  transform: translateY(-50%);
+}
+
+.lift-shaft {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--line);
+  background: rgba(15, 18, 38, 0.92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Kabina windy: podświetlenie jedzie na aktywne piętro. */
+.lift-shaft::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 4px;
+  height: calc(50% - 6px);
+  background: var(--accent);
+  transition: transform 0.55s linear;
+}
+
+.lift-shaft.at-underground::before {
+  transform: translateY(calc(100% + 4px));
+}
+
+.lift-floor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 84px;
+  padding: 8px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-weight: 800;
+}
+
+.lift-floor.active {
+  color: var(--accent-ink);
+}
+
+.lift-floor:not(.active):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lift-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.lift-label {
+  font-size: 12px;
+}
+
+.lift-arrow {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* Obok siebie winda potrzebna jest tylko na wąskim ekranie (widać jedno piętro naraz). */
+.panels.mode-split .layer-lift {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .panels.mode-split .layer-lift {
+    display: flex;
+  }
+}
+
+.notice-slot {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  z-index: 20;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Komunikat bez miejsca na planszy: sama duża ikona u góry sceny (zdanie jest dla czytnika ekranu). */
+.notice-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background: #3a1d12;
+  border: 3px solid var(--rust);
+  font-size: 32px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.notice-cell {
+  fill: rgba(224, 103, 62, 0.25);
+  stroke: var(--rust);
+  stroke-width: 5;
+}
+
+.notice-badge circle {
+  fill: #3a1d12;
+  stroke: var(--rust);
+  stroke-width: 4;
+}
+
+.notice-badge text {
+  fill: #fff;
+  font-weight: 800;
+}
+
+.notice-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Ostrzeżenie o pętli: sama ikona (klocki w pętli mają odznakę ~). */
+.status-banner.icon-only {
+  font-size: 22px;
+  padding: 6px 12px;
+}
+
+.seg-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.swap-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.swap-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swap-buttons .pill {
+  min-height: 34px;
+  padding: 2px 10px;
+  font-size: 14px;
+}
+
+.box-select {
+  fill: rgba(63, 208, 201, 0.08);
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 10 6;
+  pointer-events: none;
+}
+
+.group-panel .pill.on {
+  width: 100%;
+}
+
+/* Lampki, piny i symbole zmieniają kolor płynnie. */
+.board .sym *,
+.board .pin {
+  transition:
+    fill 0.2s linear,
+    stroke 0.2s linear,
+    opacity 0.2s linear,
+    transform 0.15s linear,
+    cx 0.15s linear;
+}
+
+/* Fokus klocka pokazuje ramka zaznaczenia (fokus zaznacza klocek), bez obwódki przeglądarki wokół rysunku. */
+.board g[role='button']:focus,
+.board g[role='button']:focus-visible {
+  outline: none;
+}
+
+/* Średnie ekrany: przybornik i ustawienia w górnym pasku jako same ikony. */
+@media (max-width: 1000px) {
+  .topbar .btn-label-wide {
+    display: none;
+  }
+}
+
+/* ---------- Pasek narzędzi (jedno miejsce na narzędzia i czynności) ---------- */
+
+.tool-rail {
+  flex: none;
+  width: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 6px;
+  overflow-y: auto;
+  background: var(--bg-2);
+  border-right: 2px solid var(--line);
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px 2px;
+  border: 2px solid transparent;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.rail-btn:hover:not(:disabled) {
+  border-color: var(--line);
+}
+
+.rail-btn.chosen {
+  border-color: var(--accent);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.rail-btn:disabled {
+  opacity: 0.35;
+}
+
+.rail-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.rail-icon .preview {
+  width: 34px;
+  height: 34px;
+}
+
+.rail-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Klocek albo maszyna w ręce: duch na polu pod kursorem. */
+.placing-cell {
+  fill: rgba(110, 231, 168, 0.16);
+  stroke: #6ee7a8;
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+}
+
+.placing-ghost.bad .placing-cell {
+  fill: rgba(224, 103, 62, 0.2);
+  stroke: var(--rust);
+}
+
+/* Maszyny przesuwają się i obracają płynnie. */
+.world .machine {
+  transition: transform 0.3s linear;
+}
+
+.machine-turn {
+  transform-origin: 28px 28px;
+  transition:
+    transform 0.35s linear,
+    scale 0.2s linear,
+    filter 0.2s linear;
+}
+
+@media (max-width: 720px) {
+  .tool-rail {
+    width: 64px;
+  }
+
+  .rail-label {
+    display: none;
+  }
+}
+
+/* ---------- Pasek „w ręce” (co jest wybrane) ---------- */
+
+.hand-bar {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 10px;
+  transform: translateX(-50%);
+  border: 2px solid var(--accent);
+  background: rgba(15, 18, 38, 0.95);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mode-layers .hand-bar {
+  top: 76px;
+}
+
+.hand-icon-box {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.hand-icon-box .preview {
+  width: 40px;
+  height: 40px;
+}
+
+.hand-drop {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.hand-drop:hover {
+  background: var(--rust);
+}
+
+/* ---------- Dymek czynności przy zaznaczeniu ---------- */
+
+.selection-bubble {
+  position: absolute;
+  z-index: 14;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  transform: translate(-50%, calc(-100% - 10px));
+  border: 2px solid var(--line);
+  background: rgba(15, 18, 38, 0.95);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transform-origin: 50% 100%;
+}
+
+.selection-bubble.below {
+  transform: translate(-50%, 10px);
+}
+
+.selection-bubble button {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.selection-bubble button:hover {
+  background: var(--panel-2);
+}
+
+.selection-bubble button.danger:hover {
+  background: var(--rust);
+}
+
+/* ---------- Telefon: narzędzia na dole, przybornik jako szuflada ---------- */
+
+@media (max-width: 720px) {
+  .sandbox-body {
+    flex-direction: column;
+  }
+
+  .sandbox-body > .panels {
+    order: 1;
+    min-height: 0;
+  }
+
+  /* Pasek narzędzi: poziomo na dole ekranu, duże cele pod kciukiem. */
+  .tool-rail {
+    order: 2;
+    width: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: none;
+    border-top: 2px solid var(--line);
+  }
+
+  .rail-group {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .rail-group + .rail-group {
+    margin-left: auto;
+    padding-left: 6px;
+    border-left: 2px solid var(--line);
+  }
+
+  .rail-btn {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  /* Przybornik: szuflada wysuwana od dołu z siatką części. */
+  /* Prawy pas zostaje wolny: tam są winda pięter i przybliżanie. */
+  .toolbox {
+    position: absolute;
+    left: 0;
+    right: 72px;
+    top: auto;
+    bottom: 64px;
+    z-index: 30;
+    width: auto;
+    max-height: 55%;
+    border-right: none;
+    border-top: 2px solid var(--line);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+    transition:
+      transform 0.28s linear,
+      opacity 0.2s linear,
+      visibility 0s linear 0s;
+  }
+
+  /* Na telefonie szuflada zjeżdża w dół (bez zmiany szerokości). */
+  .toolbox.closed {
+    width: auto;
+    padding: 12px;
+    border-top-width: 2px;
+    transform: translateY(calc(100% + 80px));
+    opacity: 0;
+    transition:
+      transform 0.25s linear,
+      opacity 0.2s linear 0.05s,
+      visibility 0s linear 0.25s;
+  }
+
+  .toolbox-body {
+    min-width: 0;
+  }
+
+  .toolbox section {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+  }
+
+  .toolbox section > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .toolbox .tool {
+    flex-direction: column;
+    min-height: 76px;
+    padding: 6px;
+    text-align: center;
+  }
+
+  .toolbox .tool small {
+    display: none;
+  }
+
+  .toolbox .tool strong {
+    font-size: 11px;
+  }
+
+  .toolbox .tool .preview {
+    width: 44px;
+    height: 36px;
+  }
+
+  .layer-lift {
+    right: 6px;
+    width: 76px;
+  }
+
+  .lift-floor {
+    min-width: 56px;
+    padding: 6px 4px;
+  }
+
+  .lift-label {
+    display: none;
+  }
+
+  .hand-bar {
+    top: 8px;
+  }
+}
+
+/* ---------- Animacje ---------- */
+
+/* Klocek skaluje się względem swojego środka. */
+.board .component {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Poświata lampki skaluje się względem swojego środka. */
+.lamp .glow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Przyciski lekko się wciskają. */
+.tool,
+.rail-btn,
+.lift-floor,
+.selection-bubble button,
+.hand-drop,
+.btn {
+  transition: scale 0.08s linear;
+}
+
+.tool:active,
+.rail-btn:active:not(:disabled),
+.lift-floor:active,
+.selection-bubble button:active,
+.hand-drop:active,
+.btn:active:not(:disabled) {
+  scale: 0.95;
+}
+
+/* Przeciągany element nie mieści się na wskazanym polu: czerwony przerywany obrys. */
+.drag-blocked {
+  fill: rgba(90, 10, 10, 0.35);
+  stroke: #ff4d4d;
+  stroke-width: 4;
+  stroke-dasharray: 8 6;
+}
+
+/* Podniesiony klocek: pola, na których nie stanie, są lekko szare (pojawiają się płynnie). */
+.cells-blocked rect {
+  fill: rgba(150, 150, 160, 0.18);
+}
+
+/* ---------- Pojemniki ---------- */
+
+/* Pojemnik skaluje się względem swojego środka. */
+.world .crate > * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- Bramki świecą całe, gdy dają 1 ---------- */
+
+.gate .body,
+.gate .bubble,
+.gate .arc,
+.timer-body {
+  transition:
+    fill 0.2s linear,
+    stroke 0.2s linear,
+    filter 0.2s linear;
+}
+
+.gate.on .body,
+.gate.on .bubble {
+  fill: #8a7420;
+  stroke: var(--signal);
+  filter: drop-shadow(0 0 6px rgba(255, 210, 74, 0.55));
+}
+
+.gate.on .arc {
+  stroke: var(--signal);
+}
+
+.timer.on .timer-body,
+.push.on .timer-body,
+.delay.on .timer-body {
+  stroke: var(--signal);
+  filter: drop-shadow(0 0 6px rgba(255, 210, 74, 0.5));
+}
+
+/* ---------- Śledzenie sygnału ---------- */
+
+/* Śledzenie: droga sygnału podświetlona, reszta przewodów blednie. */
+.wire.traced {
+  stroke-width: 8;
+  filter: drop-shadow(0 0 5px rgba(127, 249, 255, 0.8));
+}
+
+.wire.off.traced {
+  stroke: #9fe8ff;
+}
+
+.wire.dimmed {
+  opacity: 0.25;
+}
+
+.pin.traced {
+  stroke: #7ff9ff;
+  stroke-width: 3.5;
+}
+
+.trace-badge rect {
+  fill: #0f1226;
+  stroke: #7ff9ff;
+  stroke-width: 2;
+}
+
+.trace-badge text {
+  fill: #e6e9ff;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.trace-badge.on rect {
+  fill: var(--signal);
+  stroke: var(--signal);
+}
+
+.trace-badge.on text {
+  fill: var(--signal-ink);
+}
+
+/* ---------- Obwódki świata w podziemiu ---------- */
+
+/* Delikatne obwódki ścian i maszyn z powierzchni (żeby było wiadomo, co jest nad głową). */
+.world-outline {
+  stroke-width: 3.5;
+  pointer-events: none;
+}
+
+.world-outline.wall {
+  stroke: rgba(240, 150, 110, 0.22);
+}
+
+.world-outline.machine {
+  stroke: rgba(127, 220, 255, 0.24);
+}
+
+/* Postawiona ściana wskakuje na miejsce. */
+.world .wall-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Chwycona maszyna albo pojemnik unosi się (większy, cień odsuwa się), a po puszczeniu osiada.
+   Cień to osobny prostokąt rysunku. */
+.world .machine.lifted .machine-turn,
+.world .crate.lifted > * {
+  scale: 1.12;
+}
+
+.world .crate > * {
+  transition: scale 0.2s linear;
+}
+
+.world :is(.machine, .crate) .shadow {
+  transition:
+    translate 0.2s linear,
+    opacity 0.2s linear;
+}
+
+.world :is(.machine, .crate).lifted .shadow {
+  translate: 3px 5px;
+  opacity: 0.8;
+}
+
+/* Klocek w podziemiu też się unosi podczas przeciągania. */
+.board .component .lift {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    scale 0.18s linear,
+    filter 0.18s linear;
+}
+
+.board .component.lifted .lift {
+  scale: 1.05;
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.5));
+}
+
+/* Duch części w ręce przesuwa się między polami płynnie. */
+.placing-ghost {
+  transition: transform 0.09s linear;
+}
+
+.selection-bubble.below {
+  transform-origin: 50% 0;
+}
+
+/* Numerki maszyn pojawiają się tylko wtedy, gdy są potrzebne (zaznaczenie, kursor). */
+.machine-badge {
+  opacity: 0;
+  transition: opacity 0.3s linear;
+}
+
+.machine-badge.shown {
+  opacity: 1;
+}
+
+/* Przeciągany element: krótkie rozciągnięcie w kierunku przeskoku. */
+.world .machine.lifted.stretch-x .machine-turn,
+.world .crate.lifted.stretch-x > * {
+  scale: 1.16 1.08;
+}
+
+.world .machine.lifted.stretch-y .machine-turn,
+.world .crate.lifted.stretch-y > * {
+  scale: 1.08 1.16;
+}
+
+.board .component.lifted.stretch-x .lift {
+  scale: 1.08 1.02;
+}
+
+.board .component.lifted.stretch-y .lift {
+  scale: 1.02 1.08;
+}
+
+/* Panel ustawień przechodzi na prawą stronę, gdy zasłaniałby zaznaczoną rzecz. */
+.inspector.right {
+  left: auto;
+  right: 12px;
+}
+
+/* W trybie warstw po prawej są winda i przybliżanie. */
+.mode-layers .inspector.right {
+  right: 136px;
+}
+
+/* Wąski ekran: panel na górze, gdy na dole zasłaniałby zaznaczoną rzecz. */
+.inspector.top {
+  top: 12px;
+  bottom: auto;
+}
+
+.mode-layers .inspector.top {
+  right: 136px;
+  max-width: none;
+}
+
+/* Rozgałęzienie przewodów z jednego wyjścia (kropka w kolorze sygnału). */
+.wire-junction {
+  fill: var(--off);
+  stroke: #141a3f;
+  stroke-width: 2;
+  transition:
+    fill 0.2s linear,
+    opacity 0.2s linear;
+}
+
+.wire-junction.on {
+  fill: var(--signal);
+}
+
+.wire-junction.dimmed {
+  opacity: 0.25;
+}
+
+/* Śledzenie jednego przewodu: kropki przepływu na pozostałych też bledną. */
+.wire-dimmed .wire-flow {
+  opacity: 0.2;
+}
+
+/* Znaczek trybu doku i skanera: mały pojemnik w kolorze widoku, zawsze prosto. */
+.mode-badge .badge-box {
+  fill: #9edcf2;
+  stroke: #1a1030;
+  stroke-width: 2.5;
+}
+
+.mode-badge .badge-read {
+  fill: #1a1030;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* Znaczek obraca się z maszyną po jej obwodzie, a sam odkręca się z powrotem (ta sama krzywa). */
+.mode-upright {
+  transition: transform 0.35s linear;
+}
+
+/* Siatka wyboru liczby pojemnika w panelu ustawień: 16 pojemników w dwóch rzędach. */
+.crate-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 34px);
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.crate-pick {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.crate-pick svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.crate-pick.on {
+  border-color: #1a1030;
+  background: #fff3c4;
+}
+
+/* Wąski ekran: węższa winda pięter, panel ustawień obok niej. */
+@media (max-width: 720px) {
+  .mode-layers .inspector.right,
+  .mode-layers .inspector.top {
+    right: 92px;
+  }
+}
+
+/* ---------- Licznik (przytrzymanie, wpisywanie) ---------- */
+
+/* Liczba w liczniku to przycisk: dotknięcie zamienia ją w pole do wpisania. */
+button.stepper-value {
+  min-width: 3ch;
+  padding: 4px 6px;
+  font: inherit;
+  font-weight: 900;
+  color: inherit;
+  background: transparent;
+  border: 2px dashed transparent;
+  cursor: text;
+}
+
+button.stepper-value:hover,
+button.stepper-value:focus-visible {
+  border-color: var(--line);
+}
+
+.stepper-input {
+  width: 4.5ch;
+  padding: 4px 6px;
+  font: inherit;
+  font-weight: 900;
+  text-align: center;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.25);
+  border: 2px solid var(--accent);
+}
+
+/* Przytrzymanie przycisku licznika nie zaznacza tekstu. */
+.stepper .pill {
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* ---------- Taśma: rama, pas i szewrony ---------- */
+.beltway .frame {
+  fill: #3a3f6b;
+}
+
+.beltway .belt {
+  fill: #23264a;
+}
+
+.beltway .chevron {
+  fill: none;
+  stroke: #7a82b3;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.beltway.on .chevron {
+  stroke: var(--signal);
+}
+
+/* Szewrony stoją w miejscu (pauza animacji), a jadą, gdy pas się porusza. */
+.beltway .chevrons {
+  animation: belt 0.6s linear infinite;
+  animation-play-state: paused;
+}
+
+.beltway.moving .chevrons {
+  animation-play-state: running;
+}
+
+/* ---------- Kolory taśmy i oznaczenia pojemników ---------- */
+
+:root {
+  --belt-on: #ffd166;
+  --belt-off: #7a7f93;
+}
+
+/* Taśma włączona: żółte szewrony w ruchu; wyłączona: szare i stoją. */
+.beltway .chevron,
+.beltway.on .chevron {
+  stroke: var(--belt-off);
+}
+
+.beltway.moving .chevron {
+  stroke: var(--belt-on);
+}
+
+/* Numer pojemnika (#7): widać go przy wskazaniu, zaznaczeniu i chwilę po zmianie. */
+.crate-no {
+  opacity: 0;
+  transition: opacity 0.25s linear;
+  pointer-events: none;
+}
+
+.crate-no.shown {
+  opacity: 1;
+}
+
+.crate-no rect {
+  fill: #fff;
+  stroke: #1a1030;
+  stroke-width: 1.5;
+}
+
+.crate-no text {
+  font: 800 9px var(--font, sans-serif);
+  fill: #1a1030;
+}
+
+/* Dymek nad pojemnikiem: zielony (dostarczony), czerwony (magazyn go nie przyjął). */
+.crate-pop text {
+  font: 900 11px var(--font, sans-serif);
+  paint-order: stroke;
+  stroke: #1a1030;
+  stroke-width: 3.5px;
+}
+
+.crate-pop.good text {
+  fill: #7ef0a0;
+}
+
+.crate-pop.bad text {
+  fill: #ff8a80;
+}
+
+/* Znaczek zamówienia magazynu: miniatura pojemnika bez cienia. */
+.order-mark .shadow {
+  display: none;
+}
+
+/* ---------- Przybornik ---------- */
+.tool {
+  position: relative;
+}
+
+/* ---------- Poświata bloków z powierzchni w podziemiu ---------- */
+.world-outline.wall {
+  stroke: rgba(240, 150, 110, 0.55);
+  fill: rgba(240, 150, 110, 0.08);
+}
+
+.world-outline.machine {
+  stroke: rgba(127, 220, 255, 0.45);
+  fill: rgba(127, 220, 255, 0.07);
+}
+
+/* Maszyna z portem (ma logikę): poświata mocniejsza. */
+.world-outline.machine.wired {
+  stroke: rgba(127, 220, 255, 0.65);
+  fill: rgba(127, 220, 255, 0.1);
+}
+
+/* Licznik dostaw przy przyciskach biegu: miniatura magazynu z liczbą. */
+.run-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.run-count svg {
+  width: 26px;
+  height: 26px;
+}
+
