@@ -1,14 +1,5 @@
 # Kolonia Logiki
 
-Gra edukacyjna do nauki podstaw układów cyfrowych, działająca w przeglądarce. Na powierzchni Marsa stoją maszyny
-(dok, taśmociąg, tłok, ramię, magazyn, skaner, radar, stempel, sumator), a w podziemiu użytkownik steruje nimi
-układem logicznym z bramek AND, OR, NOT, NAND, NOR, XOR i XNOR, przełączników, przycisków, zegarów, opóźniaczy
-i lampek. Aplikacja ma tryb swobodny (sandbox) i kampanię z 22 poziomami, w której bramki są wprowadzane
-stopniowo. Interfejs jest po polsku i angielsku.
-
-Projekt powstał w ramach pracy inżynierskiej „Projekt i implementacja przystępnego symulatora układów cyfrowych
-z modułem edukacyjnym” (Politechnika Wrocławska, 2026).
-
 ## Uruchomienie
 
 Potrzebny jest Node.js 20.19 lub nowszy.
